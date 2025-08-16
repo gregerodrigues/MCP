@@ -1,0 +1,543 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "TechCorp E-commerce API",
+    "version": "1.0.0",
+    "description": "Complete e-commerce platform API with complex nested dependencies. This API demonstrates various integration patterns where endpoints depend on data from other endpoints."
+  },
+  "servers": [
+    {
+      "url": "https://api.techcorp.com/v1",
+      "description": "TechCorp Production Server"
+    }
+  ],
+  "paths": {
+    "/auth/login": {
+      "post": {
+        "summary": "User Authentication",
+        "description": "Authenticates user and returns access token. This is the foundation endpoint that most other endpoints depend on for authorization.",
+        "operationId": "authenticateUser",
+        "tags": ["Authentication"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": { "type": "string", "format": "email" },
+                  "password": { "type": "string", "minLength": 8 }
+                },
+                "required": ["email", "password"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Authentication successful",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "access_token": { "type": "string" },
+                    "user_id": { "type": "string" },
+                    "expires_in": { "type": "integer" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/{user_id}/profile": {
+      "get": {
+        "summary": "Get User Profile",
+        "description": "Retrieves user profile information. Requires user_id which can be obtained from the /auth/login endpoint response.",
+        "operationId": "getUserProfile",
+        "tags": ["Users"],
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "description": "User ID obtained from authentication endpoint",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "User profile data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "user_id": { "type": "string" },
+                    "name": { "type": "string" },
+                    "email": { "type": "string" },
+                    "default_address_id": { "type": "string" },
+                    "payment_method_id": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/products": {
+      "get": {
+        "summary": "List Products",
+        "description": "Retrieves list of available products with basic information.",
+        "operationId": "listProducts",
+        "tags": ["Products"],
+        "parameters": [
+          {
+            "name": "category",
+            "in": "query",
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": { "type": "integer", "default": 20 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of products",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "product_id": { "type": "string" },
+                      "name": { "type": "string" },
+                      "price": { "type": "number" },
+                      "category": { "type": "string" },
+                      "in_stock": { "type": "boolean" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/products/{product_id}/details": {
+      "get": {
+        "summary": "Get Product Details",
+        "description": "Retrieves detailed product information. Requires product_id from the /products endpoint. This endpoint provides detailed specs needed for cart and ordering operations.",
+        "operationId": "getProductDetails",
+        "tags": ["Products"],
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "description": "Product ID obtained from products list endpoint",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Detailed product information",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "product_id": { "type": "string" },
+                    "name": { "type": "string" },
+                    "description": { "type": "string" },
+                    "price": { "type": "number" },
+                    "inventory_count": { "type": "integer" },
+                    "shipping_weight": { "type": "number" },
+                    "dimensions": { "type": "object" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/{user_id}/cart": {
+      "post": {
+        "summary": "Add Item to Cart",
+        "description": "Adds product to user's shopping cart. This endpoint has complex dependencies: requires user_id from /auth/login, product_id from /products, and validates product details from /products/{product_id}/details before adding to cart.",
+        "operationId": "addToCart",
+        "tags": ["Shopping Cart"],
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "description": "User ID from authentication",
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "product_id": {
+                    "type": "string",
+                    "description": "Product ID from products endpoint"
+                  },
+                  "quantity": { "type": "integer", "minimum": 1 }
+                },
+                "required": ["product_id", "quantity"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Item added to cart",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "cart_id": { "type": "string" },
+                    "total_items": { "type": "integer" },
+                    "total_amount": { "type": "number" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "Get Shopping Cart",
+        "description": "Retrieves user's current shopping cart contents. Requires user_id from authentication.",
+        "operationId": "getCart",
+        "tags": ["Shopping Cart"],
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Shopping cart contents",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "cart_id": { "type": "string" },
+                    "user_id": { "type": "string" },
+                    "items": { "type": "array" },
+                    "total_amount": { "type": "number" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shipping/calculate": {
+      "post": {
+        "summary": "Calculate Shipping Cost",
+        "description": "Calculates shipping cost for cart items. This endpoint demonstrates complex dependencies: requires cart_id from /users/{user_id}/cart, user's address from /users/{user_id}/profile (default_address_id), and product weights from /products/{product_id}/details for each cart item.",
+        "operationId": "calculateShipping",
+        "tags": ["Shipping"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "cart_id": {
+                    "type": "string",
+                    "description": "Cart ID from shopping cart endpoint"
+                  },
+                  "address_id": {
+                    "type": "string",
+                    "description": "Address ID from user profile"
+                  },
+                  "shipping_method": {
+                    "type": "string",
+                    "enum": ["standard", "express", "overnight"]
+                  }
+                },
+                "required": ["cart_id", "address_id"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Shipping calculation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "shipping_cost": { "type": "number" },
+                    "estimated_delivery": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "shipping_id": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders": {
+      "post": {
+        "summary": "Create Order",
+        "description": "Creates a new order from shopping cart. This is the most complex endpoint with multiple dependencies: requires user_id from /auth/login, cart_id from /users/{user_id}/cart, shipping_id from /shipping/calculate, and payment_method_id from /users/{user_id}/profile. Must validate all dependencies before order creation.",
+        "operationId": "createOrder",
+        "tags": ["Orders"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "user_id": {
+                    "type": "string",
+                    "description": "User ID from authentication"
+                  },
+                  "cart_id": {
+                    "type": "string",
+                    "description": "Cart ID from shopping cart"
+                  },
+                  "shipping_id": {
+                    "type": "string",
+                    "description": "Shipping ID from shipping calculation"
+                  },
+                  "payment_method_id": {
+                    "type": "string",
+                    "description": "Payment method from user profile"
+                  }
+                },
+                "required": [
+                  "user_id",
+                  "cart_id",
+                  "shipping_id",
+                  "payment_method_id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Order created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "order_id": { "type": "string" },
+                    "status": { "type": "string" },
+                    "total_amount": { "type": "number" },
+                    "estimated_delivery": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders/{order_id}/payment": {
+      "post": {
+        "summary": "Process Payment",
+        "description": "Processes payment for an order. Requires order_id from /orders endpoint and validates payment details. This endpoint triggers the payment workflow and updates order status.",
+        "operationId": "processPayment",
+        "tags": ["Payments"],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "description": "Order ID from order creation endpoint",
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "payment_method": { "type": "string" },
+                  "amount": { "type": "number" }
+                },
+                "required": ["payment_method", "amount"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Payment processed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "payment_id": { "type": "string" },
+                    "status": { "type": "string" },
+                    "transaction_id": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders/{order_id}/tracking": {
+      "get": {
+        "summary": "Track Order Status",
+        "description": "Retrieves current order status and tracking information. Requires order_id from /orders endpoint. This endpoint depends on payment status from /orders/{order_id}/payment to show accurate tracking information.",
+        "operationId": "trackOrder",
+        "tags": ["Orders"],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "description": "Order ID from order creation",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Order tracking information",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "order_id": { "type": "string" },
+                    "status": {
+                      "type": "string",
+                      "enum": ["pending", "paid", "shipped", "delivered"]
+                    },
+                    "tracking_number": { "type": "string" },
+                    "estimated_delivery": { "type": "string" },
+                    "current_location": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/analytics/order-summary": {
+      "get": {
+        "summary": "Get Order Analytics",
+        "description": "Retrieves order analytics and summary data. This endpoint demonstrates a reporting dependency pattern - it aggregates data from multiple orders created via /orders endpoint and their payment status from /orders/{order_id}/payment.",
+        "operationId": "getOrderAnalytics",
+        "tags": ["Analytics"],
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "query",
+            "description": "Filter by specific user (from auth)",
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "schema": { "type": "string", "format": "date" }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "schema": { "type": "string", "format": "date" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Order analytics data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "total_orders": { "type": "integer" },
+                    "total_revenue": { "type": "number" },
+                    "average_order_value": { "type": "number" },
+                    "top_products": { "type": "array" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "User": {
+        "type": "object",
+        "properties": {
+          "user_id": { "type": "string" },
+          "email": { "type": "string" },
+          "name": { "type": "string" }
+        }
+      },
+      "Product": {
+        "type": "object",
+        "properties": {
+          "product_id": { "type": "string" },
+          "name": { "type": "string" },
+          "price": { "type": "number" }
+        }
+      },
+      "Order": {
+        "type": "object",
+        "properties": {
+          "order_id": { "type": "string" },
+          "user_id": { "type": "string" },
+          "status": { "type": "string" },
+          "total_amount": { "type": "number" }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Authentication",
+      "description": "User authentication and authorization"
+    },
+    { "name": "Users", "description": "User profile management" },
+    { "name": "Products", "description": "Product catalog operations" },
+    { "name": "Shopping Cart", "description": "Shopping cart management" },
+    { "name": "Shipping", "description": "Shipping calculations and methods" },
+    { "name": "Orders", "description": "Order creation and management" },
+    { "name": "Payments", "description": "Payment processing" },
+    { "name": "Analytics", "description": "Reporting and analytics" }
+  ]
+}

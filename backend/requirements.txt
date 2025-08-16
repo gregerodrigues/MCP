@@ -1,0 +1,33 @@
+# Core dependencies
+fastapi==0.104.1
+uvicorn==0.24.0
+python-multipart==0.0.6
+pydantic>=2.6.0
+
+# Document parsing
+docling==2.44.0
+pymupdf==1.23.19
+
+# Neo4j and graph database
+neo4j==5.14.1
+
+# Data processing
+pandas==2.1.4
+numpy==1.25.2
+requests>=2.32.2
+
+
+
+# File handling
+python-dotenv==1.0.0
+aiofiles==23.2.1
+
+# JSON/YAML processing
+pyyaml==6.0.1
+jsonschema==4.20.0
+
+# AI/LLM integration
+anthropic>=0.40.0
+
+# Logging and monitoring
+loguru==0.7.2

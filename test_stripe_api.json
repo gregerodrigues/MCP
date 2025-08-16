@@ -1,0 +1,207 @@
+{
+  "info": {
+    "title": "Stripe API Documentation",
+    "version": "2023-10-16",
+    "description": "The Stripe API is organized around REST. Our API has predictable resource-oriented URLs, accepts form-encoded request bodies, returns JSON-encoded responses, and uses standard HTTP response codes, authentication, and verbs."
+  },
+  "servers": [
+    {
+      "url": "https://api.stripe.com",
+      "description": "Stripe API server"
+    }
+  ],
+  "paths": {
+    "/v1/customers": {
+      "post": {
+        "summary": "Create a customer",
+        "description": "Creates a new customer object.",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "description": "Customer's email address"
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "The customer's full name or business name"
+                  },
+                  "phone": {
+                    "type": "string",
+                    "description": "The customer's phone number"
+                  }
+                },
+                "required": ["email"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Returns a customer object if the call succeeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "description": "Unique identifier for the customer"
+                    },
+                    "email": {
+                      "type": "string",
+                      "description": "The customer's email address"
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "The customer's full name"
+                    },
+                    "created": {
+                      "type": "integer",
+                      "description": "Time at which the object was created"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
+      },
+      "get": {
+        "summary": "List all customers",
+        "description": "Returns a list of your customers. The customers are returned sorted by creation date, with the most recent customers appearing first.",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": { "type": "integer", "default": 10 },
+            "description": "A limit on the number of objects to be returned"
+          },
+          {
+            "name": "starting_after",
+            "in": "query",
+            "schema": { "type": "string" },
+            "description": "A cursor for use in pagination"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A list of customers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "properties": {
+                          "id": { "type": "string" },
+                          "email": { "type": "string" },
+                          "name": { "type": "string" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
+      }
+    },
+    "/v1/customers/{id}": {
+      "get": {
+        "summary": "Retrieve a customer",
+        "description": "Retrieves the details of an existing customer.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The identifier of the customer to be retrieved"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Returns a customer object if a valid identifier was provided",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "id": { "type": "string" },
+                    "email": { "type": "string" },
+                    "name": { "type": "string" },
+                    "created": { "type": "integer" }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
+      }
+    },
+    "/v1/payment_intents": {
+      "post": {
+        "summary": "Create a PaymentIntent",
+        "description": "Creates a PaymentIntent object.",
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "properties": {
+                  "amount": {
+                    "type": "integer",
+                    "description": "Amount intended to be collected by this PaymentIntent"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "description": "Three-letter ISO currency code"
+                  },
+                  "customer": {
+                    "type": "string",
+                    "description": "ID of the Customer this PaymentIntent belongs to"
+                  }
+                },
+                "required": ["amount", "currency"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Returns a PaymentIntent object",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "id": { "type": "string" },
+                    "amount": { "type": "integer" },
+                    "currency": { "type": "string" },
+                    "customer": { "type": "string" },
+                    "status": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Use your Stripe secret key as the bearer token"
+      }
+    }
+  }
+}

@@ -1,0 +1,301 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Vehicle Manufacturing System API",
+    "version": "1.0.0",
+    "description": "API for managing vehicle manufacturing operations, production tracking, and status updates"
+  },
+  "servers": [
+    {
+      "url": "https://manufacturing.example.com/api/v1",
+      "description": "Manufacturing System Production Server"
+    }
+  ],
+  "paths": {
+    "/vehicles": {
+      "post": {
+        "summary": "Create Vehicle Production Order",
+        "description": "Initiates a new vehicle production order",
+        "operationId": "createVehicleOrder",
+        "tags": ["Production"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "model": { "type": "string" },
+                  "specifications": {
+                    "type": "object",
+                    "properties": {
+                      "color": { "type": "string" },
+                      "engine": { "type": "string" },
+                      "features": {
+                        "type": "array",
+                        "items": { "type": "string" }
+                      }
+                    }
+                  },
+                  "priority": {
+                    "type": "string",
+                    "enum": ["normal", "rush", "custom"]
+                  }
+                },
+                "required": ["model", "specifications"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Vehicle production order created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "vehicle_id": { "type": "string" },
+                    "status": {
+                      "type": "string",
+                      "enum": ["ordered", "in_production", "completed"]
+                    },
+                    "estimated_completion": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/vehicles/batch": {
+      "post": {
+        "summary": "Create Batch Production Order",
+        "description": "Creates a batch of vehicle production orders",
+        "operationId": "createBatchOrder",
+        "tags": ["Production"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "model": { "type": "string" },
+                  "quantity": { "type": "integer", "minimum": 1 },
+                  "base_specifications": {
+                    "type": "object",
+                    "properties": {
+                      "color": { "type": "string" },
+                      "engine": { "type": "string" },
+                      "features": {
+                        "type": "array",
+                        "items": { "type": "string" }
+                      }
+                    }
+                  }
+                },
+                "required": ["model", "quantity", "base_specifications"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Batch production order created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "batch_id": { "type": "string" },
+                    "vehicle_ids": {
+                      "type": "array",
+                      "items": { "type": "string" }
+                    },
+                    "status": { "type": "string" },
+                    "estimated_completion": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/vehicles/{vehicle_id}/status": {
+      "get": {
+        "summary": "Get Vehicle Production Status",
+        "description": "Retrieves the current production status of a vehicle",
+        "operationId": "getVehicleStatus",
+        "tags": ["Production"],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Vehicle production status retrieved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "vehicle_id": { "type": "string" },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ordered",
+                        "parts_collected",
+                        "assembly_started",
+                        "testing",
+                        "completed"
+                      ]
+                    },
+                    "completion_percentage": { "type": "number" },
+                    "current_stage": { "type": "string" },
+                    "quality_checks": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "check_name": { "type": "string" },
+                          "status": { "type": "string" },
+                          "timestamp": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Update Vehicle Production Status",
+        "description": "Updates the production status of a vehicle",
+        "operationId": "updateVehicleStatus",
+        "tags": ["Production"],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ordered",
+                      "parts_collected",
+                      "assembly_started",
+                      "testing",
+                      "completed"
+                    ]
+                  },
+                  "completion_percentage": { "type": "number" },
+                  "notes": { "type": "string" },
+                  "quality_check": {
+                    "type": "object",
+                    "properties": {
+                      "check_name": { "type": "string" },
+                      "status": { "type": "string" },
+                      "notes": { "type": "string" }
+                    }
+                  }
+                },
+                "required": ["status"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Vehicle status updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "vehicle_id": { "type": "string" },
+                    "status": { "type": "string" },
+                    "updated_at": { "type": "string", "format": "date-time" },
+                    "notifications_sent": { "type": "boolean" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/production/metrics": {
+      "get": {
+        "summary": "Get Production Metrics",
+        "description": "Retrieves current production metrics and statistics",
+        "operationId": "getProductionMetrics",
+        "tags": ["Analytics"],
+        "parameters": [
+          {
+            "name": "start_date",
+            "in": "query",
+            "schema": { "type": "string", "format": "date" }
+          },
+          {
+            "name": "end_date",
+            "in": "query",
+            "schema": { "type": "string", "format": "date" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Production metrics retrieved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "total_vehicles_in_production": { "type": "integer" },
+                    "completed_vehicles": { "type": "integer" },
+                    "average_completion_time": { "type": "number" },
+                    "quality_metrics": {
+                      "type": "object",
+                      "properties": {
+                        "pass_rate": { "type": "number" },
+                        "defect_rate": { "type": "number" }
+                      }
+                    },
+                    "production_efficiency": { "type": "number" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

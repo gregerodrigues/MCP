@@ -1,0 +1,225 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Warehouse Management System API",
+    "version": "1.0.0",
+    "description": "API for managing warehouse operations, inventory, and order fulfillment"
+  },
+  "servers": [
+    {
+      "url": "https://wms.example.com/api/v1",
+      "description": "WMS Production Server"
+    }
+  ],
+  "paths": {
+    "/inventory/status": {
+      "get": {
+        "summary": "Get Inventory Status",
+        "description": "Retrieves current inventory levels and status for all items",
+        "operationId": "getInventoryStatus",
+        "tags": ["Inventory"],
+        "parameters": [
+          {
+            "name": "location_id",
+            "in": "query",
+            "schema": { "type": "string" },
+            "description": "Filter by warehouse location"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Inventory status retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "total_items": { "type": "integer" },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "item_id": { "type": "string" },
+                          "name": { "type": "string" },
+                          "quantity": { "type": "integer" },
+                          "location": { "type": "string" },
+                          "status": {
+                            "type": "string",
+                            "enum": ["available", "reserved", "in_transit"]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/inventory/vehicles/{vehicle_id}": {
+      "get": {
+        "summary": "Get Vehicle Inventory Details",
+        "description": "Retrieves detailed inventory information for a specific vehicle",
+        "operationId": "getVehicleInventory",
+        "tags": ["Inventory"],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Vehicle inventory details retrieved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "vehicle_id": { "type": "string" },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "in_production",
+                        "completed",
+                        "in_transit",
+                        "delivered"
+                      ]
+                    },
+                    "location": { "type": "string" },
+                    "production_date": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "shipping_details": {
+                      "type": "object",
+                      "properties": {
+                        "carrier": { "type": "string" },
+                        "tracking_number": { "type": "string" },
+                        "estimated_delivery": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shipments/outbound": {
+      "post": {
+        "summary": "Create Outbound Shipment",
+        "description": "Creates a new outbound shipment for vehicles",
+        "operationId": "createOutboundShipment",
+        "tags": ["Shipments"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "vehicle_ids": {
+                    "type": "array",
+                    "items": { "type": "string" }
+                  },
+                  "destination": {
+                    "type": "object",
+                    "properties": {
+                      "address": { "type": "string" },
+                      "city": { "type": "string" },
+                      "country": { "type": "string" }
+                    }
+                  },
+                  "shipping_method": { "type": "string" }
+                },
+                "required": ["vehicle_ids", "destination"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Outbound shipment created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "shipment_id": { "type": "string" },
+                    "status": { "type": "string" },
+                    "tracking_number": { "type": "string" },
+                    "estimated_delivery": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shipments/{shipment_id}/status": {
+      "get": {
+        "summary": "Get Shipment Status",
+        "description": "Retrieves the current status of a shipment",
+        "operationId": "getShipmentStatus",
+        "tags": ["Shipments"],
+        "parameters": [
+          {
+            "name": "shipment_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Shipment status retrieved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "shipment_id": { "type": "string" },
+                    "status": {
+                      "type": "string",
+                      "enum": ["pending", "in_transit", "delivered"]
+                    },
+                    "current_location": { "type": "string" },
+                    "tracking_events": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "timestamp": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "location": { "type": "string" },
+                          "status": { "type": "string" },
+                          "description": { "type": "string" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

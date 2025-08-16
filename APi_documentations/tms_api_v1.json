@@ -1,0 +1,270 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Transportation Management System API",
+    "version": "1.0.0",
+    "description": "API for managing transportation operations, vehicle tracking, and delivery management"
+  },
+  "servers": [
+    {
+      "url": "https://tms.example.com/api/v1",
+      "description": "TMS Production Server"
+    }
+  ],
+  "paths": {
+    "/fleet/vehicles": {
+      "get": {
+        "summary": "List Available Vehicles",
+        "description": "Retrieves list of available vehicles for transportation",
+        "operationId": "listVehicles",
+        "tags": ["Fleet Management"],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["available", "in_transit", "maintenance"]
+            }
+          },
+          {
+            "name": "location",
+            "in": "query",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of vehicles retrieved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "total": { "type": "integer" },
+                    "vehicles": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "vehicle_id": { "type": "string" },
+                          "type": { "type": "string" },
+                          "status": { "type": "string" },
+                          "current_location": { "type": "string" },
+                          "capacity": { "type": "object" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shipments": {
+      "post": {
+        "summary": "Create Transportation Request",
+        "description": "Creates a new transportation request for vehicles or cargo",
+        "operationId": "createTransportRequest",
+        "tags": ["Shipments"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "cargo_type": {
+                    "type": "string",
+                    "enum": ["vehicles", "parts", "materials"]
+                  },
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "item_id": { "type": "string" },
+                        "quantity": { "type": "integer" }
+                      }
+                    }
+                  },
+                  "pickup_location": {
+                    "type": "object",
+                    "properties": {
+                      "address": { "type": "string" },
+                      "city": { "type": "string" },
+                      "country": { "type": "string" }
+                    }
+                  },
+                  "delivery_location": {
+                    "type": "object",
+                    "properties": {
+                      "address": { "type": "string" },
+                      "city": { "type": "string" },
+                      "country": { "type": "string" }
+                    }
+                  },
+                  "requested_delivery_date": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "cargo_type",
+                  "items",
+                  "pickup_location",
+                  "delivery_location"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Transportation request created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "shipment_id": { "type": "string" },
+                    "status": { "type": "string" },
+                    "assigned_vehicle": { "type": "string" },
+                    "estimated_pickup": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "estimated_delivery": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shipments/{shipment_id}/tracking": {
+      "get": {
+        "summary": "Track Shipment",
+        "description": "Get real-time tracking information for a shipment",
+        "operationId": "trackShipment",
+        "tags": ["Shipments"],
+        "parameters": [
+          {
+            "name": "shipment_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Shipment tracking information retrieved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "shipment_id": { "type": "string" },
+                    "status": {
+                      "type": "string",
+                      "enum": ["scheduled", "in_transit", "delivered"]
+                    },
+                    "current_location": {
+                      "type": "object",
+                      "properties": {
+                        "latitude": { "type": "number" },
+                        "longitude": { "type": "number" },
+                        "address": { "type": "string" }
+                      }
+                    },
+                    "tracking_history": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "timestamp": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "location": { "type": "string" },
+                          "status": { "type": "string" },
+                          "notes": { "type": "string" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shipments/{shipment_id}/status": {
+      "put": {
+        "summary": "Update Shipment Status",
+        "description": "Updates the status of a shipment and triggers notifications",
+        "operationId": "updateShipmentStatus",
+        "tags": ["Shipments"],
+        "parameters": [
+          {
+            "name": "shipment_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": ["picked_up", "in_transit", "delivered", "delayed"]
+                  },
+                  "location": {
+                    "type": "object",
+                    "properties": {
+                      "latitude": { "type": "number" },
+                      "longitude": { "type": "number" },
+                      "address": { "type": "string" }
+                    }
+                  },
+                  "notes": { "type": "string" }
+                },
+                "required": ["status"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Shipment status updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "shipment_id": { "type": "string" },
+                    "status": { "type": "string" },
+                    "updated_at": { "type": "string", "format": "date-time" },
+                    "notifications_sent": { "type": "boolean" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
